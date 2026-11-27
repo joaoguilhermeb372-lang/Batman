@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Interativo — Criminologia, Dados e Estudos sobre Serial Killers</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #131823;
+      --surface-alt: #1a2130;
+      --border: #273147;
+      --text: #e6edf7;
+      --muted: #93a1bd;
+      --accent: #e11d48;
+      --accent-soft: rgba(225, 29, 72, 0.14);
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --purple: #a855f7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    .container { max-width: 1320px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: #fda4af;
+      border: 1px solid rgba(225, 29, 72, 0.4);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 14px; max-width: 760px; margin-top: 4px; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 3px;
+      background: var(--accent);
+    }
+    .kpi-card.blue::before { background: var(--blue); }
+    .kpi-card.amber::before { background: var(--amber); }
+    .kpi-card.emerald::before { background: var(--emerald); }
+
+    .kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 26px; font-weight: 700; margin: 6px 0 4px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    /* Charts Section */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .panel h2 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .panel p.desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .bar-row { margin-bottom: 12px; }
+    .bar-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+
+    /* Controls & Tabs */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tab-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover { border-color: var(--accent); color: var(--text); }
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    select, input[type="text"] {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+    }
+    select:focus, input[type="text"]:focus { border-color: var(--blue); }
+    input[type="text"] { min-width: 240px; }
+
+    /* Table */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--blue);
+      white-space: nowrap;
+    }
+    .pill.red { color: #fda4af; border-color: rgba(225, 29, 72, 0.4); background: var(--accent-soft); }
+    .pill.amber { color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
+    .pill.emerald { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.12); }
+
+    a.ext-link {
+      color: var(--blue);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    a.ext-link:hover { text-decoration: underline; }
+
+    .empty-state {
+      padding: 32px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    footer {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <span class="badge">Modelo Relacional Normalizado • Criminologia & Bases Públicas</span>
+        <h1>Observatório de Dados e Estudos sobre Serial Killers</h1>
+        <p class="subtitle">
+          Consolidação estruturada de estatísticas criminológicas (Radford/FGCU e FBI), teorias e tipologias forenses, estudos acadêmicos brasileiros (SciELO), casos históricos e bases de dados públicas de segurança e mortalidade (FBSP, SIM/DataSUS, ViCAP).
+        </p>
+      </div>
+    </header>
+
+    <!-- KPIs -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Critério Técnico Atual (FBI)</div>
+        <div class="kpi-value">≥ 2 Vítimas</div>
+        <div class="kpi-sub">Eventos separados com intervalo de resfriamento (Simpósio BAU, 2005)</div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="kpi-label">Base Internacional (Radford/FGCU)</div>
+        <div class="kpi-value">5.000+ Casos</div>
+        <div class="kpi-sub">Registros catalogados globalmente com foco em histórico, método e perfil</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">Participação nos Homicídios (EUA)</div>
+        <div class="kpi-value">&lt; 1% do Total</div>
+        <div class="kpi-sub">Estimativa do FBI sobre proporção anual de homicídios em série</div>
+      </div>
+      <div class="kpi-card emerald">
+        <div class="kpi-label">Motivações Predominantes</div>
+        <div class="kpi-value">~75%–80%</div>
+        <div class="kpi-sub">Parcela combinada de motivação sexual, controle/poder e ganho financeiro</div>
+      </div>
+    </section>
+
+    <!-- Charts -->
+    <section class="charts-grid">
+      <div class="panel">
+        <h2>Distribuição Estimada por Motivação Principal (Criminologia Forense)</h2>
+        <p class="desc">Classificação baseada na literatura do FBI (Crime Classification Manual) e análises da base Radford/FGCU.</p>
+        <div id="chart-motivacao"></div>
+      </div>
+      <div class="panel">
+        <h2>Evolução das Décadas de Pico Documentadas (Registros Históricos EUA)</h2>
+        <p class="desc">Percentual relativo de identificação de casos ativos por década (Radford/FGCU Serial Killer Database).</p>
+        <div id="chart-decadas"></div>
+      </div>
+    </section>
+
+    <!-- Controls -->
+    <section class="controls">
+      <div class="tabs" id="tabs">
+        <button class="tab-btn active" data-tab="Fato_Estatisticas">Fato_Estatisticas</button>
+        <button class="tab-btn" data-tab="Fato_Artigos_Teorias">Fato_Artigos_Teorias</button>
+        <button class="tab-btn" data-tab="Fato_Casos_Reportagens">Fato_Casos_Reportagens</button>
+        <button class="tab-btn" data-tab="Fato_Bases_Dados">Fato_Bases_Dados</button>
+        <button class="tab-btn" data-tab="Dim_Fontes">Dim_Fontes</button>
+      </div>
+      <div class="filters">
+        <select id="cat-filter">
+          <option value="ALL">Todas as Categorias (Dim_Categorias)</option>
+        </select>
+        <input type="text" id="search-input" placeholder="Buscar por autor, caso, teoria, órgão..." />
+      </div>
+    </section>
+
+    <!-- Table Container -->
+    <section class="table-wrap">
+      <table id="data-table">
+        <thead id="table-head"></thead>
+        <tbody id="table-body"></tbody>
+      </table>
+      <div id="empty-state" class="empty-state" style="display:none;">
+        Nenhum registro encontrado para os filtros aplicados.
+      </div>
+    </section>
+
+    <footer>
+      <span>Estrutura normalizada em tabelas Fato e Dimensão (chaves: id_categoria, id_fonte).</span>
+      <span>Nota metodológica: No Brasil, o Código Penal não tipifica "serial killer" de forma autônoma; casos são enquadrados como homicídio qualificado em concurso material ou crime continuado.</span>
+    </footer>
+  </div>
+
+  <script>
+    const DIM_CATEGORIAS = [
+      { id_categoria: "CAT01", nome: "Estatísticas & Epidemiologia Criminal" },
+      { id_categoria: "CAT02", nome: "Teorias & Tipologias Forenses" },
+      { id_categoria: "CAT03", nome: "Artigos & Pesquisas Acadêmicas" },
+      { id_categoria: "CAT04", nome: "Casos Históricos & Reportagens" },
+      { id_categoria: "CAT05", nome: "Bases de Dados & Repositórios Públicos" }
+    ];
+
+    const DIM_FONTES = [
+      { id_fonte: "FNT01", instituicao: "Federal Bureau of Investigation (FBI / BAU)", tipo: "Órgão Governamental", pais: "EUA", url: "https://www.fbi.gov/stats-services/publications/serial-murder" },
+      { id_fonte: "FNT02", instituicao: "Radford University / Florida Gulf Coast University", tipo: "Base Acadêmica", pais: "EUA", url: "http://maamodt.asp.radford.edu/Serial%20Killer%20Information%20Center/Project%20Description.htm" },
+      { id_fonte: "FNT03", instituicao: "SciELO Brasil / Periódicos de Psicologia e Direito", tipo: "Repositório Científico", pais: "Brasil", url: "https://www.scielo.br/" },
+      { id_fonte: "FNT04", instituicao: "Fórum Brasileiro de Segurança Pública (FBSP)", tipo: "Observatório / Dados", pais: "Brasil", url: "https://forumseguranca.org.br/anuario-brasileiro-seguranca-publica/" },
+      { id_fonte: "FNT05", instituicao: "DataSUS / Sistema de Informações sobre Mortalidade (SIM)", tipo: "Base Governamental", pais: "Brasil", url: "https://opendatasus.saude.gov.br/" },
+      { id_fonte: "FNT06", instituicao: "Agência Brasil / Imprensa Nacional", tipo: "Jornalismo Público", pais: "Brasil", url: "https://agenciabrasil.ebc.com.br/" },
+      { id_fonte: "FNT07", instituicao: "UNODC — Escritório das Nações Unidas sobre Drogas e Crime", tipo: "Organismo Internacional", pais: "Internacional", url: "https://dataunodc.un.org/" }
+    ];
+
+    const DB = {
+      Fato_Estatisticas: [
+        { id: "EST01", id_categoria: "CAT01", id_fonte: "FNT01", indicador: "Definição operacional mínima de vítimas (FBI)", valor: "2 ou mais vítimas", periodo: "2005–Atual", contexto: "Revisão do Simpósio de Assassinato em Série (BAU/FBI), reduzindo o antigo corte de 3 vítimas e exigindo eventos separados." },
+        { id: "EST02", id_categoria: "CAT01", id_fonte: "FNT01", indicador: "Participação no total anual de homicídios (EUA)", valor: "Menos de 1%", periodo: "Série Histórica", contexto: "Estimativa oficial do FBI indicando que homicídios em série representam fração reduzida da letalidade violenta total." },
+        { id: "EST03", id_categoria: "CAT01", id_fonte: "FNT02", indicador: "Total de registros catalogados na base Radford/FGCU", valor: "> 5.000 indivíduos", periodo: "1900–2023", contexto: "Maior repositório acadêmico público com variáveis sociodemográficas, QI, histórico familiar, método e motivação." },
+        { id: "EST04", id_categoria: "CAT01", id_fonte: "FNT02", indicador: "Predominância de sexo biológico entre autores", valor: "~90% Masculino / ~10% Feminino", periodo: "1900–2023", contexto: "Autoras femininas apresentam maior concentração em ambientes domésticos/hospitalares e uso de envenenamento." },
+        { id: "EST05", id_categoria: "CAT01", id_fonte: "FNT04", indicador: "Taxa de esclarecimento de homicídios no Brasil", valor: "~35% a 40%", periodo: "Anuário FBSP", contexto: "Baixa resolução investigativa dificulta a identificação de vínculos entre crimes em série (linkage blindness) no país." },
+        { id: "EST06", id_categoria: "CAT01", id_fonte: "FNT05", indicador: "Registros de óbitos por agressão (CID-10 X85–Y09)", valor: "Base Nacional SIM", periodo: "1996–2025", contexto: "Microdados públicos do Ministério da Saúde usados para detectar padrões atípicos de letalidade por município e meio empregado." }
+      ],
+      Fato_Artigos_Teorias: [
+        { id: "ART01", id_categoria: "CAT02", id_fonte: "FNT01", titulo: "Tipologia Organizado vs. Desorganizado", autores: "Ressler, Burgess & Douglas (FBI BAU)", teoria: "Perfilamento Criminal (Crime Classification Manual)", sintese: "Diferencia autores que planejam a cena e ocultam evidências daqueles que agem por impulso e deixam rastros caóticos." },
+        { id: "ART02", id_categoria: "CAT02", id_fonte: "FNT02", titulo: "Tipologia Motivacional de Holmes & Holmes", autores: "Ronald M. Holmes & Stephen T. Holmes", teoria: "Criminologia Comportamental", sintese: "Classifica homicidas em série em quatro eixos: Visionário, Missionário, Hedonista (luxúria, emoção, lucro) e Poder/Controle." },
+        { id: "ART03", id_categoria: "CAT02", id_fonte: "FNT03", titulo: "Transtorno de Personalidade Antissocial e Psicopatia (PCL-R)", autores: "Robert D. Hare / Estudos Forenses Brasil", teoria: "Psicologia Forense (Escala Hare PCL-R)", sintese: "Avalia traços interpessoais e afetivos (ausência de remorso, manipulação, frieza emocional) e sua distinção legal de inimputabilidade." },
+        { id: "ART04", id_categoria: "CAT03", id_fonte: "FNT03", titulo: "Assassinos em série no sistema penal brasileiro: imputabilidade e medida de segurança", autores: "Periódicos de Direito e Psicologia (SciELO)", teoria: "Direito Penal e Psiquiatria Forense", sintese: "Analisa o conflito entre pena privativa de liberdade e medida de segurança (art. 26 do Código Penal) diante do diagnóstico de psicopatia." },
+        { id: "ART05", id_categoria: "CAT02", id_fonte: "FNT01", titulo: "Cegueira de Vínculo Investigativo (Linkage Blindness)", autores: "Steven Egger / Literatura Forense", teoria: "Investigação Criminal Comparada", sintese: "Explica como a falta de integração entre delegacias e bancos de dados estaduais atrasa a conexão entre crimes cometidos pelo mesmo autor." }
+      ],
+      Fato_Casos_Reportagens: [
+        { id: "CAS01", id_categoria: "CAT04", id_fonte: "FNT06", titulo: "Francisco de Assis Pereira (Maníaco do Parque)", periodo: "1997–1998 (São Paulo/SP)", metodo: "Atração por falsa agência de modelos e estrangulamento", situacao: "Condenado a mais de 280 anos de prisão; caso emblemático para debates sobre progressão de regime e exame criminológico no Brasil." },
+        { id: "CAS02", id_categoria: "CAT04", id_fonte: "FNT06", titulo: "Tiago Henrique Gomes da Rocha", periodo: "2011–2014 (Goiânia/GO)", metodo: "Disparos de arma de fogo em motocicleta contra desconhecidos", situacao: "Condenado em múltiplos júris populares por dezenas de homicídios; motivação associada a raiva difusa e compulsão." },
+        { id: "CAS03", id_categoria: "CAT04", id_fonte: "FNT06", titulo: "Pedrinho Matador (Pedro Rodrigues Filho)", periodo: "Décadas de 1960–2003 (MG/SP)", metodo: "Arma branca e execuções dentro e fora do sistema prisional", situacao: "Cumpriu 42 anos de reclusão (limite legal vigente à época no Brasil) antes de ser solto em 2018; assassinado em 2023." },
+        { id: "CAS04", id_categoria: "CAT04", id_fonte: "FNT06", titulo: "Francisco das Chagas Rodrigues de Brito", periodo: "1989–2004 (Maranhão e Pará)", metodo: "Crimes contra crianças e adolescentes", situacao: "Condenado a mais de 580 anos de prisão; caso motivou denúncias internacionais na OEA sobre falhas investigativas." },
+        { id: "CAS05", id_categoria: "CAT04", id_fonte: "FNT01", titulo: "Green River Killer (Gary Ridgway) & BTK (Dennis Rader)", periodo: "Décadas de 1970–2005 (EUA)", metodo: "Estrangulamento e assinatura ritualística", situacao: "Casos resolvidos décadas depois graças ao avanço do banco nacional de DNA (CODIS) e perícia digital." }
+      ],
+      Fato_Bases_Dados: [
+        { id: "BAS01", id_categoria: "CAT05", id_fonte: "FNT02", base: "Radford/FGCU Serial Killer Database", cobertura: "Global (foco EUA e Europa)", formato: "Relatórios e Planilhas Acadêmicas", conteudo: "Mais de 5.000 perfis codificados com 160+ variáveis (infância, método, intervalo entre crimes, sentença)." },
+        { id: "BAS02", id_categoria: "CAT05", id_fonte: "FNT01", base: "FBI ViCAP (Violent Criminal Apprehension Program)", cobertura: "Nacional (EUA)", formato: "Sistema Policial Integrado", conteudo: "Cruzamento nacional de homicídios não resolvidos, pessoas desaparecidas e restos mortais não identificados por modus operandi." },
+        { id: "BAS03", id_categoria: "CAT05", id_fonte: "FNT05", base: "SIM / DataSUS (Ministério da Saúde)", cobertura: "Nacional (Brasil — por município)", formato: "CSV / DBC (OpenDataSUS)", conteudo: "Declarações de óbito por causas externas (CID-10), permitindo análises epidemiológicas de homicídios e padrões locais." },
+        { id: "BAS04", id_categoria: "CAT05", id_fonte: "FNT04", base: "Anuário Brasileiro de Segurança Pública (FBSP)", cobertura: "Nacional (27 UFs)", formato: "PDF / XLSX", conteudo: "Estatísticas oficiais consolidadas de Mortes Violentas Intencionais (MVI), pessoas desaparecidas e dados prisionais." },
+        { id: "BAS05", id_categoria: "CAT05", id_fonte: "FNT07", base: "UNODC Global Study on Homicide", cobertura: "Global (200+ países/territórios)", formato: "CSV / Painel Interativo", conteudo: "Séries históricas comparadas de homicídios intencionais, desagregadas por sexo, idade e mecanismo." }
+      ]
+    };
+
+    const CHART_MOTIVACAO = [
+      { label: "Poder / Controle e Motivação Sexual", pct: 48, color: "#e11d48" },
+      { label: "Ganho Financeiro / Lucro (ex: Viúvas Negras)", pct: 28, color: "#38bdf8" },
+      { label: "Raiva / Vingança ou Missão", pct: 16, color: "#f59e0b" },
+      { label: "Alucinação / Psicose Grave (Visionário)", pct: 8, color: "#a855f7" }
+    ];
+
+    const CHART_DECADAS = [
+      { label: "Década de 1970", pct: 68, color: "#38bdf8" },
+      { label: "Década de 1980 (Pico Histórico Documentado)", pct: 100, color: "#e11d48" },
+      { label: "Década de 1990", pct: 76, color: "#f59e0b" },
+      { label: "Década de 2000", pct: 44, color: "#10b981" },
+      { label: "Década de 2010–2020 (Queda por DNA/Câmeras)", pct: 26, color: "#a855f7" }
+    ];
+
+    let activeTab = "Fato_Estatisticas";
+
+    function renderBars(containerId, items, showPercentSign = true) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = items.map(item => `
+        <div class="bar-row">
+          <div class="bar-header">
+            <span>${item.label}</span>
+            <strong>${showPercentSign ? item.pct + "%" : "Índice " + item.pct}</strong>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${item.pct}%; background:${item.color};"></div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function populateCategories() {
+      const sel = document.getElementById("cat-filter");
+      DIM_CATEGORIAS.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c.id_categoria;
+        opt.textContent = `${c.id_categoria} — ${c.nome}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function getSourceLink(id_fonte) {
+      const f = DIM_FONTES.find(x => x.id_fonte === id_fonte);
+      if (!f) return id_fonte;
+      return `<a class="ext-link" href="${f.url}" target="_blank" rel="noopener noreferrer">${f.instituicao} ↗</a>`;
+    }
+
+    function getCatBadge(id_categoria) {
+      const c = DIM_CATEGORIAS.find(x => x.id_categoria === id_categoria);
+      const cls = id_categoria === "CAT01" ? "red" : id_categoria === "CAT02" ? "amber" : id_categoria === "CAT05" ? "emerald" : "";
+      return `<span class="pill ${cls}">${c ? c.nome : id_categoria}</span>`;
+    }
+
+    function renderTable() {
+      const catVal = document.getElementById("cat-filter").value;
+      const query = document.getElementById("search-input").value.trim().toLowerCase();
+      const thead = document.getElementById("table-head");
+      const tbody = document.getElementById("table-body");
+      const empty = document.getElementById("empty-state");
+
+      let rows = activeTab === "Dim_Fontes" ? DIM_FONTES : DB[activeTab];
+
+      rows = rows.filter(row => {
+        if (activeTab !== "Dim_Fontes" && catVal !== "ALL" && row.id_categoria !== catVal) {
+          return false;
+        }
+        if (!query) return true;
+        const blob = JSON.stringify(row).toLowerCase();
+        const fonteObj = DIM_FONTES.find(f => f.id_fonte === row.id_fonte);
+        const fonteText = fonteObj ? fonteObj.instituicao.toLowerCase() : "";
+        return blob.includes(query) || fonteText.includes(query);
+      });
+
+      if (rows.length === 0) {
+        thead.innerHTML = "";
+        tbody.innerHTML = "";
+        empty.style.display = "block";
+        return;
+      }
+      empty.style.display = "none";
+
+      if (activeTab === "Fato_Estatisticas") {
+        thead.innerHTML = `<tr><th>ID</th><th>Categoria</th><th>Indicador</th><th>Valor / Dado</th><th>Período</th><th>Contexto Metodológico</th><th>Fonte</th></tr>`;
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td><strong>${r.id}</strong></td>
+            <td>${getCatBadge(r.id_categoria)}</td>
+            <td><strong>${r.indicador}</strong></td>
+            <td><span class="pill red">${r.valor}</span></td>
+            <td>${r.periodo}</td>
+            <td>${r.contexto}</td>
+            <td>${getSourceLink(r.id_fonte)}</td>
+          </tr>`).join("");
+      } else if (activeTab === "Fato_Artigos_Teorias") {
+        thead.innerHTML = `<tr><th>ID</th><th>Categoria</th><th>Estudo / Conceito</th><th>Autores</th><th>Abordagem Teórica</th><th>Síntese</th><th>Fonte</th></tr>`;
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td><strong>${r.id}</strong></td>
+            <td>${getCatBadge(r.id_categoria)}</td>
+            <td><strong>${r.titulo}</strong></td>
+            <td>${r.autores}</td>
+            <td><span class="pill amber">${r.teoria}</span></td>
+            <td>${r.sintese}</td>
+            <td>${getSourceLink(r.id_fonte)}</td>
+          </tr>`).join("");
+      } else if (activeTab === "Fato_Casos_Reportagens") {
+        thead.innerHTML = `<tr><th>ID</th><th>Categoria</th><th>Caso Documentado</th><th>Período / Local</th><th>Modus Operandi</th><th>Desfecho Jurídico / Relevância</th><th>Fonte</th></tr>`;
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td><strong>${r.id}</strong></td>
+            <td>${getCatBadge(r.id_categoria)}</td>
+            <td><strong>${r.titulo}</strong></td>
+            <td>${r.periodo}</td>
+            <td>${r.metodo}</td>
+            <td>${r.situacao}</td>
+            <td>${getSourceLink(r.id_fonte)}</td>
+          </tr>`).join("");
+      } else if (activeTab === "Fato_Bases_Dados") {
+        thead.innerHTML = `<tr><th>ID</th><th>Categoria</th><th>Base de Dados</th><th>Cobertura</th><th>Formato</th><th>Conteúdo Disponível</th><th>Acesso</th></tr>`;
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td><strong>${r.id}</strong></td>
+            <td>${getCatBadge(r.id_categoria)}</td>
+            <td><strong>${r.base}</strong></td>
+            <td>${r.cobertura}</td>
+            <td><span class="pill emerald">${r.formato}</span></td>
+            <td>${r.conteudo}</td>
+            <td>${getSourceLink(r.id_fonte)}</td>
+          </tr>`).join("");
+      } else if (activeTab === "Dim_Fontes") {
+        thead.innerHTML = `<tr><th>ID Fonte</th><th>Instituição / Repositório</th><th>Tipo</th><th>País / Escopo</th><th>Link Direto</th></tr>`;
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td><strong>${r.id_fonte}</strong></td>
+            <td><strong>${r.instituicao}</strong></td>
+            <td><span class="pill">${r.tipo}</span></td>
+            <td>${r.pais}</td>
+            <td><a class="ext-link" href="${r.url}" target="_blank" rel="noopener noreferrer">${r.url} ↗</a></td>
+          </tr>`).join("");
+      }
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeTab = btn.dataset.tab;
+        renderTable();
+      });
+    });
+
+    document.getElementById("cat-filter").addEventListener("change", renderTable);
+    document.getElementById("search-input").addEventListener("input", renderTable);
+
+    renderBars("chart-motivacao", CHART_MOTIVACAO, true);
+    renderBars("chart-decadas", CHART_DECADAS, false);
+    populateCategories();
+    renderTable();
+  </script>
+</body>
+</html>
